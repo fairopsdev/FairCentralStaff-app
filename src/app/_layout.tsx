@@ -1,0 +1,110 @@
+import { QueryClient, QueryClientProvider, focusManager, useQueryClient } from '@tanstack/react-query';
+import * as Notifications from 'expo-notifications';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef } from 'react';
+import { AppState, Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { FairProvider, useFair } from '@/lib/fair';
+import { openFromNotification } from '@/lib/links';
+import { registerForPush } from '@/lib/push';
+import { colors } from '@/lib/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => null);
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 15_000 } },
+});
+
+// Refetch when the app comes back to the front.
+AppState.addEventListener('change', (state) => {
+  if (Platform.OS !== 'web') focusManager.setFocused(state === 'active');
+});
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <StatusBar style="dark" />
+          <Gate />
+        </AuthProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
+}
+
+// Everything in FairCentral Staff needs a staff sign-in.
+function Gate() {
+  const { status } = useAuth();
+  const signedIn = status === 'signedIn';
+
+  useEffect(() => {
+    if (status !== 'loading') SplashScreen.hideAsync().catch(() => null);
+  }, [status]);
+
+  if (status === 'loading') return null;
+
+  return (
+    <FairProvider enabled={signedIn}>
+      {signedIn ? <PushBridge /> : null}
+      <Stack
+        screenOptions={{
+          headerTintColor: colors.navy,
+          headerTitleStyle: { fontWeight: '700', color: colors.navy },
+          headerStyle: { backgroundColor: '#fff' },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.bg },
+          headerBackButtonDisplayMode: 'minimal',
+        }}>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+          <Stack.Screen name="forgot" options={{ title: 'Reset password' }} />
+        </Stack.Protected>
+        <Stack.Screen name="auth" options={{ headerShown: false }} />
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="scan" options={{ title: 'Scan', presentation: 'fullScreenModal', headerShown: false }} />
+          <Stack.Screen name="announce" options={{ title: 'Announce to families', presentation: 'modal' }} />
+          <Stack.Screen name="thread/[id]" options={{ title: 'Staff chat' }} />
+          <Stack.Screen name="new-direct" options={{ title: 'New direct message', presentation: 'modal' }} />
+          <Stack.Screen name="office/[id]" options={{ title: 'Conversation' }} />
+          <Stack.Screen name="fairs" options={{ title: 'Switch fair', presentation: 'modal' }} />
+          <Stack.Screen name="settings/notifications" options={{ title: 'Notification settings' }} />
+        </Stack.Protected>
+      </Stack>
+    </FairProvider>
+  );
+}
+
+// Registers the phone for staff alerts and opens the right screen when one is tapped.
+function PushBridge() {
+  const qc = useQueryClient();
+  const { setFairId } = useFair();
+  const last = Notifications.useLastNotificationResponse();
+  const handled = useRef<string | null>(null);
+
+  useEffect(() => {
+    registerForPush({ ask: true }).catch(() => null);
+    const sub = Notifications.addNotificationReceivedListener(() => {
+      qc.invalidateQueries({ queryKey: ['staff-fairs'] });
+      qc.invalidateQueries({ queryKey: ['staff-chat-threads'] });
+      qc.invalidateQueries({ queryKey: ['office-inbox'] });
+    });
+    return () => sub.remove();
+  }, [qc]);
+
+  useEffect(() => {
+    const id = last?.notification.request.identifier;
+    if (!last || !id || handled.current === id) return;
+    handled.current = id;
+    const data = (last.notification.request.content.data || {}) as Record<string, string>;
+    qc.invalidateQueries();
+    openFromNotification(data, setFairId);
+  }, [last, qc, setFairId]);
+
+  return null;
+}

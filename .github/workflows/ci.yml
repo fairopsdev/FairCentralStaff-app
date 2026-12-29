@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # The lock file started as a copy of the Fair Central app's; npm install
+      # brings it in line with this app's package.json. New packages the code
+      # needs are added with Expo's versions, and Expo's patch updates are
+      # applied. Changes are committed back to the branch.
+      - name: Install, add new packages and Expo updates
+        run: |
+          npm install --no-audit --no-fund
+          npx expo install --check || npx expo install --fix
+          if ! git diff --quiet -- package.json package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json package-lock.json
+            git commit -m "Update packages to Expo's versions" && git push || echo "nothing to commit"
+          fi
+      - name: Expo dependency check
+        run: npx expo install --check
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx expo lint
+      - name: Bundle (Android and iOS)
+        run: npx expo export --platform all --output-dir dist
