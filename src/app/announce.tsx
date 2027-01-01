@@ -22,6 +22,8 @@ type SavedList = { id: string; name: string; audience: Record<string, unknown> }
 type Scheduled = { id: string; subject: string; scheduled_at: string; audience_label: string; sent_by: string };
 
 // Send later: the next week's days, and times in 15-minute steps.
+// At least a minute from now, as the server asks.
+const tooSoon = (d: Date) => d.getTime() < Date.now() + 60_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const dayLabel = (d: Date, i: number) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
 const timeLabel = (mins: number) => new Date(2000, 0, 1, Math.floor(mins / 60), mins % 60).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -143,7 +145,7 @@ export default function Announce() {
     setError('');
     if (!subject.trim() || !body.trim()) return setError('Write a title and a message.');
     if (!push && !email) return setError('Choose phone notification, email, or both.');
-    if (later && sendAt.getTime() < Date.now() + 60_000) return setError('Pick a time later than now.');
+    if (later && tooSoon(sendAt)) return setError('Pick a time later than now.');
     setBusy(true);
     try {
       const res = await call<{ sent: number; failed: number; pushed: number }>('fairBroadcast', {
