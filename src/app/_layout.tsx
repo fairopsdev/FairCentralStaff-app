@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider, focusManager, useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -25,6 +25,22 @@ const queryClient = new QueryClient({
 AppState.addEventListener('change', (state) => {
   if (Platform.OS !== 'web') focusManager.setFocused(state === 'active');
 });
+
+// If something fails while a screen draws, show what went wrong (and a way to
+// try again) instead of a blank white page.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => { SplashScreen.hideAsync().catch(() => null); }, []);
+  return (
+    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.bg }}>
+      <Text style={{ fontSize: 20, fontWeight: '800', color: colors.navy }}>FairCentral Staff hit a problem</Text>
+      <Text style={{ fontSize: 15, color: colors.muted }}>Try again. If it keeps happening, send a screenshot of this page to Fair Central support.</Text>
+      <Text selectable style={{ fontSize: 13, color: colors.muted, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }}>{String(error?.message || error)}</Text>
+      <Pressable onPress={retry} accessibilityRole="button" style={{ backgroundColor: colors.navy, borderRadius: 10, paddingVertical: 14, alignItems: 'center' }}>
+        <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Try again</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
 
 export default function RootLayout() {
   return (
