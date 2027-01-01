@@ -80,6 +80,7 @@ function Gate() {
           <Stack.Screen name="office/[id]" options={{ title: 'Conversation' }} />
           <Stack.Screen name="fairs" options={{ title: 'Switch fair', presentation: 'modal' }} />
           <Stack.Screen name="settings/notifications" options={{ title: 'Notification settings' }} />
+          <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
         </Stack.Protected>
       </Stack>
     </FairProvider>
