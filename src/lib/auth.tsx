@@ -16,6 +16,8 @@ type AuthValue = {
   /** Apple, Google or any other website sign-in, in a browser window. False if they closed it. */
   signInWithBrowser: (provider?: BrowserProvider) => Promise<boolean>;
   signOut: () => Promise<void>;
+  /** Demo personas: swap to another sign-in, clearing what the app had loaded. */
+  switchAccount: (token: string) => Promise<void>;
   refreshUser: () => Promise<void>;
 };
 
@@ -114,6 +116,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await finish(token);
       return true;
     },
+    switchAccount: async (token) => {
+      qc.clear();
+      await clearOffline();
+      await finish(token);
+    },
     signOut: async () => {
       await unregisterPush().catch(() => null);
       await clear();
@@ -121,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshUser: async () => {
       keep(await auth.me());
     },
-  }), [status, user, finish, clear, keep]);
+  }), [status, user, finish, clear, keep, qc]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

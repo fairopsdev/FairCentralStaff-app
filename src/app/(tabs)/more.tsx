@@ -7,6 +7,7 @@ import { accountName } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { STAFF_URL } from '@/lib/config';
 import { useFair } from '@/lib/fair';
+import { DemoPersonas } from '@/components/DemoPersonas';
 
 export default function More() {
   const { user, signOut } = useAuth();
@@ -31,6 +32,7 @@ export default function More() {
         <Row icon="notifications" title="Notification settings" onPress={() => router.push('/settings/notifications')} />
         <Row icon="trash" title="Delete my account" onPress={() => router.push('/delete-account')} last />
       </Card>
+      <DemoPersonas />
       <Button title="Sign out" variant="secondary" icon="log-out" onPress={signOut} />
       <Muted style={{ textAlign: 'center' }}>FairCentral Staff {Constants.expoConfig?.version || ''}</Muted>
     </Screen>
