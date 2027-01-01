@@ -1,3 +1,5 @@
+import type { MediaType } from 'expo-image-picker';
+
 import { call } from './api';
 
 // Upload a photo to Fair Central's file storage, the same way the website
@@ -27,7 +29,7 @@ export async function pickPhoto(camera: boolean): Promise<Photo | null> {
   }
   const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) throw new Error(camera ? 'Allow camera access in Settings to take a photo.' : 'Allow photo access in Settings to choose a photo.');
-  const opts = { mediaTypes: ['images'] as ImagePicker.MediaType[], quality: 0.6 };
+  const opts = { mediaTypes: ['images'] as MediaType[], quality: 0.6 };
   const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
   const a = res.canceled ? null : res.assets[0];
   if (!a) return null;
