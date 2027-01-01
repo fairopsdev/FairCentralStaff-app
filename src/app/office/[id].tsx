@@ -9,6 +9,7 @@ import { call, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import { staffKeys, useOfficeConversation } from '@/lib/staff';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 // One family's conversation with the fair office, answered from the phone.
 export default function OfficeConversation() {
@@ -51,7 +52,7 @@ export default function OfficeConversation() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, gap: space.md }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: colors.navy }}>{c.subject}</Text>
+        <Text style={{ fontSize: 20, fontFamily: fonts.heading, color: colors.navy }}>{c.subject}</Text>
         <Muted>{[c.requester_email, c.requester_phone, c.show_name].filter(Boolean).join(' · ')}</Muted>
         {c.location ? <Notice tone="error" icon="location">At the fairgrounds: {c.location}</Notice> : null}
         <View style={{ flexDirection: 'row', gap: space.sm }}>
@@ -98,7 +99,7 @@ const s = StyleSheet.create({
   me: { alignSelf: 'flex-end', backgroundColor: colors.navy, borderBottomRightRadius: 4 },
   them: { alignSelf: 'flex-start', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, borderBottomLeftRadius: 4 },
   note: { backgroundColor: colors.amberSoft, borderWidth: 1, borderColor: colors.amber },
-  author: { fontSize: 13, fontWeight: '800', color: colors.navy },
+  author: { fontSize: 13, fontFamily: fonts.heading, color: colors.navy },
   time: { fontSize: 12, color: colors.faint },
   composer: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.line, padding: space.md, gap: space.sm },
   input: { minHeight: 44, maxHeight: 140, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: space.md, fontSize: 16, color: colors.text },

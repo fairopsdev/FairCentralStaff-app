@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui';
 import { colors, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 // Scan a ticket, pass or entry tag and look it up.
 export default function Scan() {
@@ -60,6 +61,6 @@ const s = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'space-between', alignItems: 'center', padding: space.xl },
   top: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'flex-end' },
   frame: { width: 250, height: 250, borderWidth: 3, borderColor: colors.gold, borderRadius: 24 },
-  hint: { color: '#fff', fontSize: 17, fontWeight: '700', textAlign: 'center', marginTop: space.lg },
+  hint: { color: '#fff', fontSize: 17, fontFamily: fonts.bold, textAlign: 'center', marginTop: space.lg },
   ask: { gap: space.lg, alignSelf: 'stretch' },
 });

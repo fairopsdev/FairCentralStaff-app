@@ -6,7 +6,7 @@ import { call } from './api';
 // function) and the fair office inbox (fairMessages, with Messages access).
 // Open screens poll so new messages show within a few seconds.
 
-export type Access = { ticketing: boolean; entries: boolean; check_in: boolean; messages: boolean; announce: boolean };
+export type Access = { ticketing: boolean; entries: boolean; check_in: boolean; messages: boolean; announce: boolean; reserve?: boolean; reserve_edit?: boolean };
 export type StaffFair = { id: string; name: string; logo_url: string; primary_color: string; admin: boolean; access: Access; chat_unread: number; inbox_unread: number };
 
 export type Today = {
@@ -17,6 +17,7 @@ export type Today = {
   shows?: { id: string; name: string; status: string; expected: number; checked_in: number; scratched: number; weighed: number; total: number }[];
   rings: { id: string; name: string; status: string; current: string; current_entries: number; started_at: string; next: string; left: number }[];
   messages?: { waiting: number; unread: number; latest: { id: string; subject: string; requester_name: string; location: string; last_activity_at: string }[] };
+  reserve?: { arriving: number; leaving: number; pending: number; maintenance_open: number; maintenance_urgent: number };
 };
 
 export type LookupEntry = {

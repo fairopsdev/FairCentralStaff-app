@@ -10,6 +10,7 @@ import { call, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import { staffKeys, useChatThread } from '@/lib/staff';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 // One staff chat channel or direct conversation. Polls every few seconds.
 export default function StaffThread() {
@@ -99,7 +100,7 @@ export default function StaffThread() {
           <TextInput value={text} onChangeText={setText} placeholder={`Message ${t.name}`} placeholderTextColor={colors.faint} multiline maxLength={2000} style={s.input} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Switch value={urgent} onValueChange={setUrgent} trackColor={{ true: colors.red, false: colors.line }} accessibilityLabel="Urgent" />
-            <Text style={{ flex: 1, color: urgent ? colors.red : colors.muted, fontWeight: urgent ? '800' : '500' }}>
+            <Text style={{ flex: 1, color: urgent ? colors.red : colors.muted, fontFamily: urgent ? fonts.heading : fonts.body }}>
               {urgent ? 'Urgent: alerts everyone here' : 'Urgent'}
             </Text>
             <View style={{ minWidth: 110 }}>
@@ -121,8 +122,8 @@ const s = StyleSheet.create({
   me: { alignSelf: 'flex-end', backgroundColor: colors.navy, borderBottomRightRadius: 4 },
   them: { alignSelf: 'flex-start', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, borderBottomLeftRadius: 4 },
   urgent: { backgroundColor: colors.redSoft, borderWidth: 1, borderColor: colors.red },
-  urgentLabel: { fontSize: 11, fontWeight: '900', color: colors.red, letterSpacing: 1 },
-  author: { fontSize: 13, fontWeight: '800', color: colors.navy },
+  urgentLabel: { fontSize: 11, fontFamily: fonts.black, color: colors.red, letterSpacing: 1 },
+  author: { fontSize: 13, fontFamily: fonts.heading, color: colors.navy },
   time: { fontSize: 12, color: colors.faint },
   composer: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.line, padding: space.md, gap: space.sm },
   input: { minHeight: 44, maxHeight: 140, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: space.md, fontSize: 16, color: colors.text },

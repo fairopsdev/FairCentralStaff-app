@@ -12,6 +12,8 @@ import { FairProvider, useFair } from '@/lib/fair';
 import { openFromNotification } from '@/lib/links';
 import { registerForPush } from '@/lib/push';
 import { colors } from '@/lib/theme';
+import { useFonts } from 'expo-font';
+import { fontFiles, fonts } from '@/lib/fonts';
 
 SplashScreen.preventAutoHideAsync().catch(() => null);
 
@@ -39,14 +41,17 @@ export default function RootLayout() {
 
 // Everything in FairCentral Staff needs a staff sign-in.
 function Gate() {
+  // Brand fonts load from the app bundle before the splash screen hides.
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  const fontsReady = fontsLoaded || !!fontError;
   const { status } = useAuth();
   const signedIn = status === 'signedIn';
 
   useEffect(() => {
-    if (status !== 'loading') SplashScreen.hideAsync().catch(() => null);
-  }, [status]);
+    if (status !== 'loading' && fontsReady) SplashScreen.hideAsync().catch(() => null);
+  }, [status, fontsReady]);
 
-  if (status === 'loading') return null;
+  if (status === 'loading' || !fontsReady) return null;
 
   return (
     <FairProvider enabled={signedIn}>
@@ -54,7 +59,7 @@ function Gate() {
       <Stack
         screenOptions={{
           headerTintColor: colors.navy,
-          headerTitleStyle: { fontWeight: '700', color: colors.navy },
+          headerTitleStyle: { fontFamily: fonts.bold, color: colors.navy },
           headerStyle: { backgroundColor: '#fff' },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },
@@ -68,7 +73,8 @@ function Gate() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="scan" options={{ title: 'Scan', presentation: 'fullScreenModal', headerShown: false }} />
-          <Stack.Screen name="announce" options={{ title: 'Announce to families', presentation: 'modal' }} />
+          <Stack.Screen name="announce" options={{ title: 'Send a notification', presentation: 'modal' }} />
+          <Stack.Screen name="report" options={{ title: 'Report a problem', presentation: 'modal' }} />
           <Stack.Screen name="thread/[id]" options={{ title: 'Staff chat' }} />
           <Stack.Screen name="new-direct" options={{ title: 'New direct message', presentation: 'modal' }} />
           <Stack.Screen name="office/[id]" options={{ title: 'Conversation' }} />

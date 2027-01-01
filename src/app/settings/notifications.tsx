@@ -6,6 +6,7 @@ import { Button, Card, Loading, Muted, Notice, Screen, SectionTitle } from '@/co
 import { call, errorText } from '@/lib/api';
 import { pushPermission, registerForPush, type PushState } from '@/lib/push';
 import { colors } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 const keys = { prefs: ['prefs'] as const };
 const STAFF = ['office_inbox', 'team_chat'];
@@ -68,7 +69,7 @@ export default function NotificationSettings() {
         <Card style={{ padding: 0 }}>
           {q.data.categories.filter((c) => STAFF.includes(c.key)).map((c, i, list) => (
             <View key={c.key} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: i < list.length - 1 ? 0.5 : 0, borderBottomColor: colors.line }}>
-              <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: colors.navy }}>{c.label}</Text>
+              <Text style={{ flex: 1, fontSize: 16, fontFamily: fonts.bold, color: colors.navy }}>{c.label}</Text>
               <Switch value={prefs[c.key] !== false} onValueChange={(v) => toggle(c.key, v)} trackColor={{ true: colors.navy, false: colors.line }} />
             </View>
           ))}

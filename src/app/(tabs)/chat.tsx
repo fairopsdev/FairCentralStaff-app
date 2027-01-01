@@ -9,6 +9,7 @@ import { ago } from '@/lib/format';
 import { useFair } from '@/lib/fair';
 import { type ChatThread, threadIcon, useChatThreads } from '@/lib/staff';
 import { colors, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 const GROUPS: { kind: ChatThread['kind']; title: string }[] = [
   { kind: 'announcements', title: 'Announcements' },
@@ -41,7 +42,7 @@ export default function StaffChatList() {
                   style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md }, i < items.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.line }, pressed && { opacity: 0.6 }]}>
                   <Ionicons name={threadIcon(t) as IconName} size={20} color={t.kind === 'announcements' ? colors.amber : colors.navy} />
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={{ fontSize: 16, fontWeight: t.unread ? '800' : '600', color: colors.navy }} numberOfLines={1}>{t.name}</Text>
+                    <Text style={{ fontSize: 16, fontFamily: t.unread ? fonts.heading : fonts.bold, color: colors.navy }} numberOfLines={1}>{t.name}</Text>
                     {t.last_preview ? (
                       <Text style={{ color: colors.muted }} numberOfLines={1}>
                         {t.last_author_name ? `${t.last_author_name}: ` : ''}{t.last_preview}

@@ -9,6 +9,7 @@ import { errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { BrowserProvider } from '@/lib/browserSignIn';
 import { colors, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 export default function SignIn() {
   const { signIn, signInWithBrowser } = useAuth();
@@ -79,12 +80,12 @@ export default function SignIn() {
 }
 
 const s = StyleSheet.create({
-  or: { color: colors.muted, textAlign: 'center', fontSize: 14, fontWeight: '600' },
+  or: { color: colors.muted, textAlign: 'center', fontSize: 14, fontFamily: fonts.bold },
   wrap: { flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.xl },
   brand: { alignItems: 'center', gap: space.sm },
   logo: { width: 260, height: 66 },
   tag: { color: '#D5DEEE', fontSize: 16, textAlign: 'center', lineHeight: 22 },
   card: { backgroundColor: '#fff', borderRadius: 20, padding: space.xl, gap: space.lg },
-  link: { color: colors.navy, fontWeight: '700', textAlign: 'center', fontSize: 15 },
-  badge: { color: colors.navy, backgroundColor: colors.gold, fontSize: 13, fontWeight: '900', letterSpacing: 2, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
+  link: { color: colors.navy, fontFamily: fonts.bold, textAlign: 'center', fontSize: 15 },
+  badge: { color: colors.navy, backgroundColor: colors.gold, fontSize: 13, fontFamily: fonts.black, letterSpacing: 2, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
 });

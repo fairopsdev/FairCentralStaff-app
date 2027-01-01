@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { Badge, Button, Card, Empty, Field, Loading, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
@@ -8,6 +8,7 @@ import { useFair } from '@/lib/fair';
 import { ago, entryTone, weightTone } from '@/lib/format';
 import { type Lookup, type LookupEntry, type LookupPass, lookup } from '@/lib/staff';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 // Quick lookup: a ticket or pass, an entry number, an exhibitor (name, number,
 // phone or email) or an animal (ear tag, tattoo or name). Type it or scan it.
@@ -33,14 +34,14 @@ export default function LookupScreen() {
     }
   };
 
-  // A scan comes back here with ?q=…
-  useEffect(() => {
-    if (params.q) {
-      setText(params.q);
-      run(params.q);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.at]);
+  // A scan comes back here with ?q=…&at=…: look it up once per scan.
+  const [seenScan, setSeenScan] = useState('');
+  const scanKey = params.q ? `${params.at || ''}:${params.q}` : '';
+  if (scanKey && scanKey !== seenScan) {
+    setSeenScan(scanKey);
+    setText(params.q as string);
+    setTimeout(() => run(params.q as string), 0);
+  }
 
   const replace = (e: LookupEntry) => setResult((r) => (r ? { ...r, entries: r.entries.map((x) => (x.id === e.id ? e : x)) } : r));
   const nothing = result && !result.passes.length && !result.entries.length && !result.exhibitors.length;
@@ -201,7 +202,7 @@ function EntryCard({ e, orgId, onChange }: { e: LookupEntry; orgId: string; onCh
 const s = StyleSheet.create({
   searchRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
   split: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
-  title: { fontSize: 17, fontWeight: '800', color: colors.navy },
+  title: { fontSize: 17, fontFamily: fonts.heading, color: colors.navy },
   body: { fontSize: 15, color: colors.text },
   person: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   rowLine: { borderBottomWidth: 1, borderBottomColor: colors.line },

@@ -7,6 +7,7 @@ import { useFair } from '@/lib/fair';
 import { ago, money } from '@/lib/format';
 import { useToday } from '@/lib/staff';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 function Stat({ label, value, tone }: { label: string; value: string | number; tone?: string }) {
   return (
@@ -63,6 +64,26 @@ export default function Today() {
           ))}
         </Card>
       ) : null}
+
+      {t?.reserve ? (
+        <>
+          <SectionTitle>Campground and grounds</SectionTitle>
+          <Card onPress={() => router.navigate('/reserve')} style={{ borderTopWidth: 4, borderTopColor: colors.green }}>
+            <View style={{ flexDirection: 'row', gap: space.md }}>
+              <Stat label="Arriving" value={t.reserve.arriving} />
+              <Stat label="Leaving" value={t.reserve.leaving} />
+              <Stat label="To approve" value={t.reserve.pending} tone={t.reserve.pending ? colors.amber : undefined} />
+            </View>
+          </Card>
+          <Card onPress={() => router.navigate('/maintenance')} style={{ borderTopWidth: 4, borderTopColor: t.reserve.maintenance_urgent ? colors.red : colors.brandBlue }}>
+            <View style={{ flexDirection: 'row', gap: space.md }}>
+              <Stat label="Open maintenance" value={t.reserve.maintenance_open} />
+              <Stat label="Urgent" value={t.reserve.maintenance_urgent} tone={t.reserve.maintenance_urgent ? colors.red : undefined} />
+            </View>
+          </Card>
+        </>
+      ) : null}
+      <Button title="Report a problem" icon="construct" variant="secondary" onPress={() => router.push('/report')} />
 
       {t?.gate ? (
         <>
@@ -152,10 +173,10 @@ export default function Today() {
 
 const s = StyleSheet.create({
   stat: { flex: 1, gap: 2 },
-  statValue: { fontSize: 26, fontWeight: '800', color: colors.navy, fontVariant: ['tabular-nums'] },
-  statLabel: { fontSize: 13, color: colors.muted, fontWeight: '600' },
+  statValue: { fontSize: 26, fontFamily: fonts.heading, color: colors.navy, fontVariant: ['tabular-nums'] },
+  statLabel: { fontSize: 13, color: colors.muted, fontFamily: fonts.bold },
   split: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
-  line: { fontSize: 15, fontWeight: '600', color: colors.navy },
+  line: { fontSize: 15, fontFamily: fonts.bold, color: colors.navy },
   num: { fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: radius.pill, backgroundColor: colors.line, overflow: 'hidden' },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: colors.green },

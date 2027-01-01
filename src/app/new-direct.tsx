@@ -8,6 +8,7 @@ import { Button, Card, Field, Loading, Muted, Notice, Screen } from '@/component
 import { call, errorText } from '@/lib/api';
 import { staffKeys, useStaffDirectory } from '@/lib/staff';
 import { colors, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 // Start (or reopen) a direct conversation with one to seven other staff members.
 export default function NewDirect() {
@@ -53,7 +54,7 @@ export default function NewDirect() {
               onPress={() => toggle(p.user_id)}
               style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md }, i < people.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.line }, pressed && { opacity: 0.6 }]}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: colors.navy }}>{p.name}</Text>
+                <Text style={{ fontSize: 16, fontFamily: fonts.bold, color: colors.navy }}>{p.name}</Text>
                 <Text style={{ color: colors.muted }}>{p.job}</Text>
               </View>
               <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.navy : colors.faint} />
