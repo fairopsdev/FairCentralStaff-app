@@ -8,6 +8,7 @@ import { call, errorText } from '@/lib/api';
 import { useFair } from '@/lib/fair';
 import type { AnnounceShow } from '@/lib/staff';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 type Group = 'families' | 'staff';
 type Base = 'everyone' | 'exhibitors' | 'tickets' | 'campers' | 'staff';
@@ -181,7 +182,7 @@ export default function Announce() {
             <View key={d.key} style={s.active}>
               <Text style={s.activeKind}>{d.label}</Text>
               <Text style={s.activeValue} numberOfLines={1}>{d.kind === 'flag' ? '' : labelOf(d)}</Text>
-              <Pressable onPress={() => setFilter(d.key, undefined)} accessibilityLabel={`Remove ${d.label}`} hitSlop={8} style={s.remove}><Text style={{ fontWeight: '900', color: colors.navy }}>×</Text></Pressable>
+              <Pressable onPress={() => setFilter(d.key, undefined)} accessibilityLabel={`Remove ${d.label}`} hitSlop={8} style={s.remove}><Text style={{ fontFamily: fonts.black, color: colors.navy }}>×</Text></Pressable>
             </View>
           ))}
           {picking ? (
@@ -230,10 +231,10 @@ export default function Announce() {
 
       {(subject || body) ? (
         <View style={s.preview}>
-          <View style={s.previewIcon}><Text style={{ color: colors.gold, fontWeight: '900', fontSize: 11 }}>{group === 'staff' ? 'FS' : 'FC'}</Text></View>
+          <View style={s.previewIcon}><Text style={{ color: colors.gold, fontFamily: fonts.black, fontSize: 11 }}>{group === 'staff' ? 'FS' : 'FC'}</Text></View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 12, color: '#3D4757', fontWeight: '700' }}>{group === 'staff' ? 'Fair Staff' : 'FairCentral'} · {fair?.name}</Text>
-            <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>{subject || 'Title'}</Text>
+            <Text style={{ fontSize: 12, color: '#3D4757', fontFamily: fonts.bold }}>{group === 'staff' ? 'Fair Staff' : 'FairCentral'} · {fair?.name}</Text>
+            <Text style={{ fontSize: 14, fontFamily: fonts.heading, color: colors.text }}>{subject || 'Title'}</Text>
             <Text style={{ fontSize: 13, color: '#3D4757' }} numberOfLines={3}>{body}</Text>
           </View>
         </View>
@@ -251,7 +252,7 @@ export default function Announce() {
 function Toggle({ label, value, onChange, color = colors.navy }: { label: string; value: boolean; onChange: (v: boolean) => void; color?: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: color === colors.red ? colors.red : colors.navy }}>{label}</Text>
+      <Text style={{ flex: 1, fontSize: 16, fontFamily: fonts.bold, color: color === colors.red ? colors.red : colors.navy }}>{label}</Text>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: color, false: colors.line }} />
     </View>
   );
@@ -263,17 +264,17 @@ const s = StyleSheet.create({
   line: { borderBottomWidth: 1, borderBottomColor: '#E8ECF2' },
   ring: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brandBlue },
-  radioTitle: { fontSize: 15, fontWeight: '800', color: colors.navy },
-  link: { color: colors.brandBlue, fontWeight: '900', fontSize: 13 },
+  radioTitle: { fontSize: 15, fontFamily: fonts.heading, color: colors.navy },
+  link: { color: colors.brandBlue, fontFamily: fonts.black, fontSize: 13 },
   active: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radius.sm, backgroundColor: colors.blueSoft },
-  activeKind: { fontSize: 12, fontWeight: '900', color: colors.brandBlue, flexShrink: 0 },
-  activeValue: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.navy },
+  activeKind: { fontSize: 12, fontFamily: fonts.black, color: colors.brandBlue, flexShrink: 0 },
+  activeValue: { flex: 1, fontSize: 14, fontFamily: fonts.bold, color: colors.navy },
   remove: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { minHeight: 34, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.cardLine, backgroundColor: '#fff', justifyContent: 'center' },
-  chipText: { fontSize: 13, fontWeight: '700', color: colors.navy },
+  chipText: { fontSize: 13, fontFamily: fonts.bold, color: colors.navy },
   reach: { flexDirection: 'row', alignItems: 'center', padding: space.md, borderRadius: radius.md, backgroundColor: colors.navy },
-  reachNum: { color: '#fff', fontSize: 22, fontWeight: '800' },
+  reachNum: { color: '#fff', fontSize: 22, fontFamily: fonts.heading },
   reachSub: { color: '#C9D6EA', fontSize: 13 },
   preview: { flexDirection: 'row', gap: 10, padding: space.md, borderRadius: 14, backgroundColor: '#E8ECF2' },
   previewIcon: { width: 34, height: 34, borderRadius: 8, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },

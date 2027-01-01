@@ -9,6 +9,7 @@ import { useFair } from '@/lib/fair';
 import { ago } from '@/lib/format';
 import { reserveKeys, updateMaintenance, useMaintenance, type Maint } from '@/lib/reserve';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 type Tab = 'open' | 'mine' | 'done';
 
@@ -67,7 +68,7 @@ export default function Maintenance() {
 const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.cardLine, borderTopWidth: 4, padding: space.md, gap: space.sm },
   urgent: { alignSelf: 'flex-start', backgroundColor: colors.red, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, marginBottom: 2 },
-  urgentText: { color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
-  title: { fontSize: 15, fontWeight: '800', color: colors.navy },
+  urgentText: { color: '#fff', fontSize: 11, fontFamily: fonts.black, letterSpacing: 0.5 },
+  title: { fontSize: 15, fontFamily: fonts.heading, color: colors.navy },
   desc: { fontSize: 14, color: colors.text },
 });

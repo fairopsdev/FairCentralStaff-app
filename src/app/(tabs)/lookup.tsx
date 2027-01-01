@@ -8,6 +8,7 @@ import { useFair } from '@/lib/fair';
 import { ago, entryTone, weightTone } from '@/lib/format';
 import { type Lookup, type LookupEntry, type LookupPass, lookup } from '@/lib/staff';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 // Quick lookup: a ticket or pass, an entry number, an exhibitor (name, number,
 // phone or email) or an animal (ear tag, tattoo or name). Type it or scan it.
@@ -201,7 +202,7 @@ function EntryCard({ e, orgId, onChange }: { e: LookupEntry; orgId: string; onCh
 const s = StyleSheet.create({
   searchRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
   split: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
-  title: { fontSize: 17, fontWeight: '800', color: colors.navy },
+  title: { fontSize: 17, fontFamily: fonts.heading, color: colors.navy },
   body: { fontSize: 15, color: colors.text },
   person: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   rowLine: { borderBottomWidth: 1, borderBottomColor: colors.line },

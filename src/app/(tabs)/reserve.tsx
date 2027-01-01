@@ -9,6 +9,7 @@ import { useFair } from '@/lib/fair';
 import { date, money } from '@/lib/format';
 import { decide, reserveKeys, setArrived, useReserveDay, type Guest, type Spot } from '@/lib/reserve';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 type Tab = 'arriving' | 'leaving' | 'pending' | 'map';
 const SPOT: Record<Spot['state'], { bg: string; fg: string; label: string }> = {
@@ -137,14 +138,14 @@ function Spots({ spots }: { spots: Spot[] }) {
 const s = StyleSheet.create({
   stats: { flexDirection: 'row', gap: space.sm },
   stat: { flex: 1, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: colors.cardLine, borderTopWidth: 4, paddingVertical: 10, alignItems: 'center' },
-  statNum: { fontSize: 20, fontWeight: '800', color: colors.navy },
+  statNum: { fontSize: 20, fontFamily: fonts.heading, color: colors.navy },
   statLabel: { fontSize: 12, color: colors.muted },
   card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.cardLine, borderTopWidth: 4, padding: space.md, gap: space.sm },
   spot: { minWidth: 52, height: 44, paddingHorizontal: 6, borderRadius: radius.sm, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  spotText: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  name: { fontSize: 15, fontWeight: '800', color: colors.navy },
+  spotText: { color: '#fff', fontFamily: fonts.heading, fontSize: 14 },
+  name: { fontSize: 15, fontFamily: fonts.heading, color: colors.navy },
   call: { width: 44, height: 40, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.cardLine, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   cell: { width: '15%', flexGrow: 1, height: 40, borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
-  cellText: { fontSize: 12, fontWeight: '900' },
+  cellText: { fontSize: 12, fontFamily: fonts.black },
 });

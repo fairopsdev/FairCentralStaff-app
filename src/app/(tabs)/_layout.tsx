@@ -5,6 +5,7 @@ import type { ColorValue } from 'react-native';
 import type { IconName } from '@/components/ui';
 import { useFair } from '@/lib/fair';
 import { colors } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 function icon(name: IconName) {
   return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
@@ -27,9 +28,9 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.navy,
         tabBarInactiveTintColor: colors.faint,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: 11, fontFamily: fonts.bold },
         headerTintColor: '#fff',
-        headerTitleStyle: { fontWeight: '800', color: '#fff' },
+        headerTitleStyle: { fontFamily: fonts.heading, color: '#fff' },
         headerStyle: { backgroundColor: colors.navy },
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: colors.bg },

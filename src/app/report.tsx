@@ -8,6 +8,7 @@ import { errorText } from '@/lib/api';
 import { useFair } from '@/lib/fair';
 import { reportProblem, reserveKeys, useReserveDay } from '@/lib/reserve';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 const KINDS = [
   { value: 'plumbing', label: 'Plumbing' }, { value: 'electrical', label: 'Electrical' }, { value: 'restroom', label: 'Restroom' },
@@ -55,7 +56,7 @@ export default function Report() {
       <View style={s.chips} accessibilityRole="radiogroup">
         {KINDS.map((k) => (
           <Pressable key={k.value} onPress={() => setKind(k.value)} accessibilityRole="radio" accessibilityState={{ selected: kind === k.value }} style={[s.chip, kind === k.value && s.chipOn]}>
-            <Text style={[s.chipText, kind === k.value && { color: '#fff', fontWeight: '900' }]}>{k.label}</Text>
+            <Text style={[s.chipText, kind === k.value && { color: '#fff', fontFamily: fonts.black }]}>{k.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -64,7 +65,7 @@ export default function Report() {
       {list.length ? (
         spot ? (
           <Pressable onPress={() => { setSpotId(''); setClose(false); }} accessibilityRole="button" style={s.picked}>
-            <Text style={s.pickedText}>{spot.name}</Text><Text style={{ color: colors.brandBlue, fontWeight: '800' }}>Change</Text>
+            <Text style={s.pickedText}>{spot.name}</Text><Text style={{ color: colors.brandBlue, fontFamily: fonts.heading }}>Change</Text>
           </Pressable>
         ) : (
           <>
@@ -102,11 +103,11 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: { height: 38, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.cardLine, backgroundColor: '#fff', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  chipText: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  chipText: { fontSize: 14, fontFamily: fonts.bold, color: colors.navy },
   picked: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.sm, borderWidth: 1, borderColor: colors.cardLine, padding: space.md },
-  pickedText: { fontSize: 16, fontWeight: '800', color: colors.navy },
+  pickedText: { fontSize: 16, fontFamily: fonts.heading, color: colors.navy },
   match: { backgroundColor: '#fff', borderRadius: radius.sm, borderWidth: 1, borderColor: colors.cardLine, padding: space.md },
   card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.cardLine, padding: space.md, gap: space.md },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  toggleTitle: { fontSize: 15, fontWeight: '800', color: colors.navy },
+  toggleTitle: { fontSize: 15, fontFamily: fonts.heading, color: colors.navy },
 });

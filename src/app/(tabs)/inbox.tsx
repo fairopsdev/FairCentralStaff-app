@@ -8,6 +8,7 @@ import { ago } from '@/lib/format';
 import { useFair } from '@/lib/fair';
 import { useOfficeInbox } from '@/lib/staff';
 import { colors, radius, space } from '@/lib/theme';
+import { fonts } from '@/lib/fonts';
 
 type Filter = 'open' | 'waiting' | 'mine' | 'resolved';
 
@@ -37,7 +38,7 @@ export default function OfficeInbox() {
               onPress={() => router.push({ pathname: '/office/[id]', params: { org, id: c.id } })}
               style={({ pressed }) => [{ padding: space.md, gap: 3 }, i < list.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.line }, pressed && { opacity: 0.6 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.sm }}>
-                <Text style={{ flex: 1, fontSize: 16, fontWeight: c.unread ? '800' : '600', color: colors.navy }} numberOfLines={1}>
+                <Text style={{ flex: 1, fontSize: 16, fontFamily: c.unread ? fonts.heading : fonts.bold, color: colors.navy }} numberOfLines={1}>
                   {c.unread ? '● ' : ''}{c.requester_name || c.requester_email || 'Exhibitor'}
                 </Text>
                 <Text style={{ fontSize: 12, color: colors.faint }}>{ago(c.last_activity_at)}</Text>
@@ -46,7 +47,7 @@ export default function OfficeInbox() {
               <Text style={{ color: colors.muted }} numberOfLines={1}>{c.last_message_preview}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
                 {c.location ? (
-                  <Text style={{ backgroundColor: colors.redSoft, color: colors.red, fontWeight: '700', fontSize: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden' }}>
+                  <Text style={{ backgroundColor: colors.redSoft, color: colors.red, fontFamily: fonts.bold, fontSize: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden' }}>
                     📍 {c.location}
                   </Text>
                 ) : null}
