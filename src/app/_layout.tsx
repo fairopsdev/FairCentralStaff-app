@@ -68,7 +68,8 @@ function Gate() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="scan" options={{ title: 'Scan', presentation: 'fullScreenModal', headerShown: false }} />
-          <Stack.Screen name="announce" options={{ title: 'Announce to families', presentation: 'modal' }} />
+          <Stack.Screen name="announce" options={{ title: 'Send a notification', presentation: 'modal' }} />
+          <Stack.Screen name="report" options={{ title: 'Report a problem', presentation: 'modal' }} />
           <Stack.Screen name="thread/[id]" options={{ title: 'Staff chat' }} />
           <Stack.Screen name="new-direct" options={{ title: 'New direct message', presentation: 'modal' }} />
           <Stack.Screen name="office/[id]" options={{ title: 'Conversation' }} />

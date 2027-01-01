@@ -16,8 +16,11 @@ export default function More() {
       <SectionTitle>{fair?.name || 'Fair'}</SectionTitle>
       <Card style={{ padding: 0 }}>
         {fair?.access.announce ? (
-          <Row icon="megaphone" title="Announce to families" subtitle="Email and phone notifications to exhibitors" onPress={() => router.push('/announce')} />
+          <Row icon="megaphone" title="Send a notification" subtitle="To families, guests or staff, by phone and email" onPress={() => router.push('/announce')} />
         ) : null}
+        <Row icon="construct" title="Report a problem" subtitle="Plumbing, power, restrooms, trash…" onPress={() => router.push('/report')} />
+        {fair?.access.reserve ? <Row icon="search" title="Look up" subtitle="Tickets, entries, exhibitors, animals" onPress={() => router.push('/lookup')} /> : null}
+        {fair?.access.reserve && fair?.access.messages ? <Row icon="mail-unread" title="Office inbox" onPress={() => router.push('/inbox')} /> : null}
         {fairs.length > 1 ? <Row icon="swap-horizontal" title="Switch fair" subtitle={`${fairs.length} fairs`} onPress={() => router.push('/fairs')} /> : null}
         <Row icon="open-outline" title="Open the staff website" subtitle="Everything else is on the web" onPress={() => Linking.openURL(STAFF_URL)} last />
       </Card>

@@ -23,6 +23,10 @@ export const colors = {
   amberSoft: '#FEF3E2',
   blue: '#1D5FB4',
   blueSoft: '#E6EEF9',
+  cardLine: '#D5DBE4',
+  purple: '#6B45A8',
+  purpleSoft: '#F1EAFB',
+  goldInk: '#7A5308',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
