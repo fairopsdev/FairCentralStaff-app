@@ -22,7 +22,6 @@ type SavedList = { id: string; name: string; audience: Record<string, unknown> }
 type Scheduled = { id: string; subject: string; scheduled_at: string; audience_label: string; sent_by: string };
 
 // Send later: the next week's days, and times in 15-minute steps.
-const DAY_MS = 86400000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const dayLabel = (d: Date, i: number) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
 const timeLabel = (mins: number) => new Date(2000, 0, 1, Math.floor(mins / 60), mins % 60).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -107,7 +106,8 @@ export default function Announce() {
     queryKey: ['announce-scheduled', orgId], enabled: !!orgId,
     queryFn: async () => (await call<{ scheduled: Scheduled[] }>('fairBroadcast', { action: 'scheduled', organization_id: orgId })).scheduled || [],
   });
-  const sendAt = new Date(today + dayIdx * DAY_MS + mins * 60000);
+  const t0 = new Date(today);
+  const sendAt = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + dayIdx, Math.floor(mins / 60), mins % 60);
   const cancelScheduled = async (id: string) => {
     setError('');
     try {
@@ -283,7 +283,7 @@ export default function Announce() {
           <>
             <View style={s.wrap}>
               {Array.from({ length: 7 }, (_, i) => {
-                const d = new Date(today + i * DAY_MS);
+                const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i);
                 return (
                   <Pressable key={i} onPress={() => setDayIdx(i)} style={[s.chip, dayIdx === i && s.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: dayIdx === i }}>
                     <Text style={[s.chipText, dayIdx === i && { color: '#fff' }]}>{dayLabel(d, i)}</Text>
