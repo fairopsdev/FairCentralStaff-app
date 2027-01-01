@@ -54,6 +54,13 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "FairCentral Staff uses your photos so you can attach a picture to a problem report.",
+          "cameraPermission": "FairCentral Staff uses the camera so you can photograph a problem you are reporting."
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "FairCentral Staff uses the camera to scan tickets, passes and entry tags.",

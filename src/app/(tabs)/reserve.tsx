@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, Button, Empty, Loading, Muted, Notice, Screen, Segmented } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { useFair } from '@/lib/fair';
 import { date, money } from '@/lib/format';
-import { decide, reserveKeys, setArrived, useReserveDay, type Guest, type Spot } from '@/lib/reserve';
+import { decide, moveGuest, reserveKeys, setArrived, useFreeSpots, useReserveDay, type Guest, type Spot } from '@/lib/reserve';
 import { colors, radius, space } from '@/lib/theme';
 import { fonts } from '@/lib/fonts';
 
@@ -28,6 +29,7 @@ export default function Reserve() {
   const [tab, setTab] = useState<Tab>('arriving');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [moving, setMoving] = useState<Guest | null>(null);
   if (!fair?.access.reserve) return <Screen><Notice tone="warn">Reserve needs Reserve access at this fair. Ask a fair admin.</Notice></Screen>;
   if (q.isLoading) return <Loading />;
   const d = q.data;
@@ -58,8 +60,12 @@ export default function Reserve() {
       {list.map((g) => (
         <GuestCard key={g.id} g={g} tab={tab} canEdit={!!d?.can_edit} busy={busy}
           onArrive={(undo) => act(`a-${g.id}`, () => setArrived(orgId, g.id, undo))}
-          onDecide={(a) => act(`d-${g.id}`, () => decide(g.id, a))} />
+          onDecide={(a) => act(`d-${g.id}`, () => decide(g.id, a))} onMove={() => setMoving(g)} />
       ))}
+      {moving ? (
+        <MoveSheet org={orgId} guest={moving} onClose={() => setMoving(null)}
+          onMoved={() => { setMoving(null); qc.invalidateQueries({ queryKey: reserveKeys.day(orgId) }); }} />
+      ) : null}
     </Screen>
   );
 }
@@ -73,7 +79,7 @@ function Stat({ n, label, stripe }: { n: number; label: string; stripe: string }
   );
 }
 
-function GuestCard({ g, tab, canEdit, busy, onArrive, onDecide }: { g: Guest; tab: Tab; canEdit: boolean; busy: string; onArrive: (undo: boolean) => void; onDecide: (a: 'approve' | 'decline') => void }) {
+function GuestCard({ g, tab, canEdit, busy, onArrive, onDecide, onMove }: { g: Guest; tab: Tab; canEdit: boolean; busy: string; onArrive: (undo: boolean) => void; onDecide: (a: 'approve' | 'decline') => void; onMove: () => void }) {
   const arrived = !!g.arrived_at;
   const pill = tab === 'pending' ? { label: 'Pending', fg: colors.goldInk, bg: colors.goldSoft }
     : arrived ? { label: 'Arrived', fg: colors.green, bg: colors.greenSoft }
@@ -102,6 +108,11 @@ function GuestCard({ g, tab, canEdit, busy, onArrive, onDecide }: { g: Guest; ta
             <View style={{ flex: 1 }}><Button title="Decline" variant="danger" small onPress={() => onDecide('decline')} /></View>
           </>
         ) : null}
+        {canEdit && tab !== 'leaving' ? (
+          <Pressable onPress={onMove} accessibilityRole="button" accessibilityLabel={`Move ${g.name || 'guest'} to another spot`} style={s.call}>
+            <Ionicons name="swap-horizontal" size={18} color={colors.navy} />
+          </Pressable>
+        ) : null}
         {g.phone ? (
           <Pressable onPress={() => Linking.openURL(`tel:${g.phone.replace(/[^\d+]/g, '')}`)} accessibilityRole="button" accessibilityLabel={`Call ${g.name}`} style={s.call}>
             <Ionicons name="call" size={18} color={colors.navy} />
@@ -109,6 +120,60 @@ function GuestCard({ g, tab, canEdit, busy, onArrive, onDecide }: { g: Guest; ta
         ) : null}
       </View>
     </View>
+  );
+}
+
+// Move a guest: spots free for their whole stay, the same kind first. Pick
+// one, then confirm. The price stays as booked and the move is noted.
+function MoveSheet({ org, guest, onClose, onMoved }: { org: string; guest: Guest; onClose: () => void; onMoved: () => void }) {
+  const insets = useSafeAreaInsets();
+  const q = useFreeSpots(org, guest.id);
+  const [pick, setPick] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const spots = q.data?.spots || [];
+  const chosen = spots.find((x) => x.id === pick);
+  const same = spots.filter((x) => x.same_kind);
+  const other = spots.filter((x) => !x.same_kind);
+  const move = async () => {
+    if (!chosen) return;
+    setBusy(true); setError('');
+    try { await moveGuest(org, guest.id, chosen.id); onMoved(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+  };
+  const grid = (list: typeof spots) => (
+    <View style={s.grid}>
+      {list.map((x) => (
+        <Pressable key={x.id} onPress={() => setPick(x.id)} accessibilityRole="button" accessibilityState={{ selected: pick === x.id }}
+          style={[s.cell, { backgroundColor: pick === x.id ? colors.navy : colors.greenSoft, width: '22%' }]}>
+          <Text style={[s.cellText, { color: pick === x.id ? '#fff' : '#1E5A37' }]} numberOfLines={1}>{x.name}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+  return (
+    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.md }}>
+        <View style={s.sheetHead}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.sheetTitle}>Move {guest.name || 'guest'}</Text>
+            <Muted style={{ fontSize: 13 }}>From {guest.spot || 'their spot'} · {date(guest.start_date, { month: 'short', day: 'numeric' })} – {date(guest.end_date, { month: 'short', day: 'numeric' })}</Muted>
+          </View>
+          <Text style={s.close} onPress={onClose}>Cancel</Text>
+        </View>
+        <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: insets.bottom + 120 }}>
+          {q.isLoading ? <Loading label="Finding free spots" /> : null}
+          {q.error ? <Notice tone="error">{errorText(q.error)}</Notice> : null}
+          {q.data && !spots.length ? <Empty icon="close-circle-outline" title="No spot is free for the whole stay" body="Try again after a departure, or change their dates on the website." /> : null}
+          {same.length ? <><Text style={s.groupTitle}>{guest.type ? `Other ${guest.type} spots` : 'Same kind'}</Text>{grid(same)}</> : null}
+          {other.length ? <><Text style={s.groupTitle}>Other kinds of spot</Text>{grid(other)}</> : null}
+          {error ? <Notice tone="error">{error}</Notice> : null}
+        </ScrollView>
+        <View style={[s.sheetFoot, { paddingBottom: insets.bottom + space.md }]}>
+          {chosen && !chosen.same_kind ? <Muted style={{ fontSize: 13 }}>{chosen.name} is a {chosen.type || 'different kind of spot'}. Their price stays as booked.</Muted> : null}
+          <Button title={chosen ? `Move to ${chosen.name}` : 'Pick a spot'} disabled={!chosen} loading={busy} onPress={move} />
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -136,6 +201,11 @@ function Spots({ spots }: { spots: Spot[] }) {
 }
 
 const s = StyleSheet.create({
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingBottom: space.md },
+  sheetTitle: { fontSize: 20, fontFamily: fonts.heading, color: colors.navy },
+  close: { color: colors.brandBlue, fontFamily: fonts.bold, fontSize: 16 },
+  groupTitle: { fontSize: 13, fontFamily: fonts.black, color: colors.muted, letterSpacing: 0.5, textTransform: 'uppercase' },
+  sheetFoot: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, gap: space.sm, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.cardLine },
   stats: { flexDirection: 'row', gap: space.sm },
   stat: { flex: 1, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: colors.cardLine, borderTopWidth: 4, paddingVertical: 10, alignItems: 'center' },
   statNum: { fontSize: 20, fontFamily: fonts.heading, color: colors.navy },

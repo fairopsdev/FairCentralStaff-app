@@ -37,3 +37,12 @@ export const setArrived = (org: string, reservation_id: string, undo = false) =>
 export const decide = (reservation_id: string, action: 'approve' | 'decline') => call('reserveAdmin', { reservation_id, action });
 export const updateMaintenance = (org: string, request_id: string, step: 'assign' | 'start' | 'done' | 'reopen') => call('staffApp', { action: 'updateMaintenance', organization_id: org, request_id, step });
 export const reportProblem = (org: string, body: Record<string, unknown>) => call<{ closed_resource: boolean }>('staffApp', { action: 'reportProblem', organization_id: org, ...body });
+
+export type FreeSpot = { id: string; name: string; type: string; same_kind: boolean; price: number };
+export const useFreeSpots = (org: string, reservationId: string | null) =>
+  useQuery({
+    queryKey: ['free-spots', org, reservationId],
+    enabled: !!org && !!reservationId,
+    queryFn: () => call<{ spots: FreeSpot[] }>('staffApp', { action: 'freeSpots', organization_id: org, reservation_id: reservationId }),
+  });
+export const moveGuest = (org: string, reservation_id: string, resource_id: string) => call('staffApp', { action: 'moveGuest', organization_id: org, reservation_id, resource_id });

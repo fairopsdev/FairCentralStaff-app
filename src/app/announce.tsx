@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
@@ -15,9 +15,18 @@ type Base = 'everyone' | 'exhibitors' | 'tickets' | 'campers' | 'staff';
 type Options = {
   shows: AnnounceShow[]; ticket_types?: { id: string; name: string }[]; events?: { id: string; name: string }[];
   reserve_groups?: { id: string; name: string }[]; clubs?: string[]; age_groups?: string[]; teams?: { key: string; label: string }[];
+  staff_teams?: string[]; volunteers?: number;
 };
 type Preview = { label: string; recipients: number; accounts: number; app_users: number; over_limit: boolean; no_email: number; entries: number };
 type SavedList = { id: string; name: string; audience: Record<string, unknown> };
+type Scheduled = { id: string; subject: string; scheduled_at: string; audience_label: string; sent_by: string };
+
+// Send later: the next week's days, and times in 15-minute steps.
+const DAY_MS = 86400000;
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const dayLabel = (d: Date, i: number) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+const timeLabel = (mins: number) => new Date(2000, 0, 1, Math.floor(mins / 60), mins % 60).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const whenLabel = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 const BASES: Record<Group, { value: Base; label: string; note: string }[]> = {
   families: [
@@ -30,7 +39,7 @@ const BASES: Record<Group, { value: Base; label: string; note: string }[]> = {
 };
 
 // A filter: a yes/no switch, or a pick from a list of values.
-type FilterDef = { key: string; label: string; kind: 'flag' | 'pick'; options?: (o: Options, a: Record<string, any>) => { value: string; label: string }[] };
+type FilterDef = { key: string; label: string; kind: 'flag' | 'pick'; excludes?: string; options?: (o: Options, a: Record<string, any>) => { value: string; label: string }[] };
 const FILTERS: Record<Base, FilterDef[]> = {
   everyone: [],
   exhibitors: [
@@ -56,7 +65,10 @@ const FILTERS: Record<Base, FilterDef[]> = {
     { key: 'owes', label: 'Owes money', kind: 'flag' },
   ],
   staff: [
-    { key: 'team', label: 'Team', kind: 'pick', options: (o) => (o.teams || []).map((t) => ({ value: t.key, label: t.label.charAt(0).toUpperCase() + t.label.slice(1) })) },
+    { key: 'team', label: 'Works in', kind: 'pick', options: (o) => (o.teams || []).map((t) => ({ value: t.key, label: t.label.charAt(0).toUpperCase() + t.label.slice(1) })) },
+    { key: 'staff_team', label: 'Team or crew', kind: 'pick', options: (o) => (o.staff_teams || []).map((t) => ({ value: t, label: t })) },
+    { key: 'volunteers', label: 'Volunteers only', kind: 'flag', excludes: 'paid_only' },
+    { key: 'paid_only', label: 'Paid staff only', kind: 'flag', excludes: 'volunteers' },
   ],
 };
 
@@ -86,6 +98,25 @@ export default function Announce() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
+  const [later, setLater] = useState(false);
+  const [today] = useState(() => startOfDay(new Date()).getTime());
+  const [dayIdx, setDayIdx] = useState(0);
+  const [mins, setMins] = useState(() => { const n = new Date(); return Math.min(23 * 60 + 45, Math.ceil((n.getHours() * 60 + n.getMinutes() + 60) / 15) * 15); });
+  const qc = useQueryClient();
+  const scheduledQ = useQuery({
+    queryKey: ['announce-scheduled', orgId], enabled: !!orgId,
+    queryFn: async () => (await call<{ scheduled: Scheduled[] }>('fairBroadcast', { action: 'scheduled', organization_id: orgId })).scheduled || [],
+  });
+  const sendAt = new Date(today + dayIdx * DAY_MS + mins * 60000);
+  const cancelScheduled = async (id: string) => {
+    setError('');
+    try {
+      await call('fairBroadcast', { action: 'cancelScheduled', organization_id: orgId, id });
+      qc.invalidateQueries({ queryKey: ['announce-scheduled', orgId] });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
 
   const audience = useMemo(() => ({ base, ...filters }), [base, filters]);
   const key = JSON.stringify(audience);
@@ -98,7 +129,7 @@ export default function Announce() {
   const o = opts.data || { shows: [] };
   const defs = FILTERS[base];
   const active = defs.filter((d) => filters[d.key]);
-  const available = defs.filter((d) => !filters[d.key] && (d.kind === 'flag' || (d.options?.(o, filters).length || 0) > 0));
+  const available = defs.filter((d) => !filters[d.key] && !(d.excludes && filters[d.excludes]) && (d.kind === 'flag' || (d.options?.(o, filters).length || 0) > 0));
   const labelOf = (d: FilterDef) => (d.kind === 'flag' ? 'Yes' : d.options?.(o, filters).find((x) => x.value === filters[d.key])?.label || String(filters[d.key]));
   const setFilter = (k: string, v: any) => setFilters((f) => {
     const next = { ...f };
@@ -112,13 +143,19 @@ export default function Announce() {
     setError('');
     if (!subject.trim() || !body.trim()) return setError('Write a title and a message.');
     if (!push && !email) return setError('Choose phone notification, email, or both.');
+    if (later && sendAt.getTime() < Date.now() + 60_000) return setError('Pick a time later than now.');
     setBusy(true);
     try {
       const res = await call<{ sent: number; failed: number; pushed: number }>('fairBroadcast', {
         action: 'send', organization_id: orgId, subject: subject.trim(), body: body.trim(), audience, urgent,
-        channels: { push, email, email_fallback: push && email },
+        channels: { push, email, email_fallback: push && email }, send_at: later ? sendAt.toISOString() : undefined,
       });
       if (saveAs.trim()) await call('fairBroadcast', { action: 'saveList', organization_id: orgId, name: saveAs.trim(), audience }).catch(() => null);
+      if (later) {
+        qc.invalidateQueries({ queryKey: ['announce-scheduled', orgId] });
+        setSent(`scheduled for ${whenLabel(sendAt.toISOString())}`);
+        return;
+      }
       setSent([push ? `${res.pushed} phone notifications` : '', email ? `${res.sent} emailed` : '', res.failed ? `${res.failed} failed` : ''].filter(Boolean).join(' · '));
     } catch (e) {
       setError(errorText(e));
@@ -131,7 +168,7 @@ export default function Announce() {
   if (sent) {
     return (
       <Screen>
-        <Notice tone="success">Sent: {sent}.</Notice>
+        <Notice tone="success">{sent.startsWith('scheduled') ? `Scheduled: it goes out ${sent.slice(14)}. You can cancel it here until then.` : `Sent: ${sent}.`}</Notice>
         <Muted>It&apos;s also in Messages → Announcements on the web.</Muted>
         <Button title="Done" onPress={() => router.back()} />
       </Screen>
@@ -240,11 +277,49 @@ export default function Announce() {
         </View>
       ) : null}
 
+      <View style={[s.card, { padding: space.md, gap: space.md }]}>
+        <Toggle label="Send later" value={later} onChange={setLater} />
+        {later ? (
+          <>
+            <View style={s.wrap}>
+              {Array.from({ length: 7 }, (_, i) => {
+                const d = new Date(today + i * DAY_MS);
+                return (
+                  <Pressable key={i} onPress={() => setDayIdx(i)} style={[s.chip, dayIdx === i && s.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: dayIdx === i }}>
+                    <Text style={[s.chipText, dayIdx === i && { color: '#fff' }]}>{dayLabel(d, i)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <Pressable onPress={() => setMins((m) => Math.max(0, m - 15))} style={s.step} accessibilityRole="button" accessibilityLabel="15 minutes earlier"><Text style={s.stepText}>−</Text></Pressable>
+              <Text style={s.time}>{timeLabel(mins)}</Text>
+              <Pressable onPress={() => setMins((m) => Math.min(23 * 60 + 45, m + 15))} style={s.step} accessibilityRole="button" accessibilityLabel="15 minutes later"><Text style={s.stepText}>+</Text></Pressable>
+              <Pressable onPress={() => setMins((m) => Math.min(23 * 60 + 45, m + 60))} style={[s.chip, { marginLeft: 'auto' }]} accessibilityRole="button"><Text style={s.chipText}>+1 hour</Text></Pressable>
+            </View>
+            <Muted style={{ fontSize: 13 }}>Goes out {whenLabel(sendAt.toISOString())}, to whoever matches the filters then.</Muted>
+          </>
+        ) : null}
+      </View>
+
       <Field label="Save these filters as a list (optional)" placeholder="Name, like Swine exhibitors" value={saveAs} onChangeText={setSaveAs} maxLength={80} />
       {previewQ.error ? <Notice tone="error">{errorText(previewQ.error)}</Notice> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button title={preview ? `Send to ${reach.toLocaleString()} ${reach === 1 ? 'person' : 'people'}` : 'Send'} variant="gold" icon="paper-plane" onPress={send} loading={busy} disabled={!preview || preview.over_limit || reach === 0} />
+      <Button title={preview ? `${later ? 'Schedule for' : 'Send to'} ${reach.toLocaleString()} ${reach === 1 ? 'person' : 'people'}` : 'Send'} variant="gold" icon={later ? 'time' : 'paper-plane'} onPress={send} loading={busy} disabled={!preview || preview.over_limit || reach === 0} />
       <Muted style={{ textAlign: 'center', fontSize: 12 }}>Every message is kept in Messages → Announcements.</Muted>
+
+      {(scheduledQ.data || []).length ? (
+        <View style={{ gap: space.sm }}>
+          <SectionTitle>Waiting to go out</SectionTitle>
+          {(scheduledQ.data || []).map((m) => (
+            <View key={m.id} style={[s.card, { padding: space.md, gap: 4, borderTopWidth: 4, borderTopColor: colors.gold }]}>
+              <Text style={s.radioTitle}>{m.subject}</Text>
+              <Muted style={{ fontSize: 13 }}>{whenLabel(m.scheduled_at)} · {m.audience_label}{m.sent_by ? ` · by ${m.sent_by}` : ''}</Muted>
+              <Text onPress={() => cancelScheduled(m.id)} style={[s.link, { color: colors.red, alignSelf: 'flex-start', paddingVertical: 4 }]} accessibilityRole="button">Cancel it</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -259,6 +334,10 @@ function Toggle({ label, value, onChange, color = colors.navy }: { label: string
 }
 
 const s = StyleSheet.create({
+  chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
+  step: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.cardLine, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontSize: 22, fontFamily: fonts.heading, color: colors.navy },
+  time: { fontSize: 22, fontFamily: fonts.heading, color: colors.navy, minWidth: 96, textAlign: 'center' },
   card: { backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.cardLine, overflow: 'hidden' },
   radio: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   line: { borderBottomWidth: 1, borderBottomColor: '#E8ECF2' },

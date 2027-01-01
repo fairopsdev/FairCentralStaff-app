@@ -1,12 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button, Field, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { useFair } from '@/lib/fair';
 import { reportProblem, reserveKeys, useReserveDay } from '@/lib/reserve';
+import { pickPhoto, uploadPhoto, type Photo } from '@/lib/upload';
 import { colors, radius, space } from '@/lib/theme';
 import { fonts } from '@/lib/fonts';
 
@@ -28,18 +31,30 @@ export default function Report() {
   const [details, setDetails] = useState('');
   const [urgent, setUrgent] = useState(false);
   const [close, setClose] = useState(false);
+  const [photo, setPhoto] = useState<Photo | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const list = spots.data?.spots || [];
   const spot = list.find((x) => x.id === spotId);
   const matches = spotQuery.trim().length >= 1 ? list.filter((x) => x.name.toLowerCase().includes(spotQuery.trim().toLowerCase())).slice(0, 6) : [];
 
+  const addPhoto = async (camera: boolean) => {
+    setError('');
+    try {
+      const p = await pickPhoto(camera);
+      if (p) setPhoto(p);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
   const send = async () => {
     setError('');
     if (!details.trim()) return setError('Say what the problem is.');
     setBusy(true);
     try {
-      await reportProblem(orgId, { category: kind, resource_id: spotId || undefined, area: area.trim() || undefined, description: details.trim(), urgent, close_resource: close && !!spotId });
+      const photo_url = photo ? await uploadPhoto(photo, orgId) : undefined;
+      await reportProblem(orgId, { photo_url, category: kind, resource_id: spotId || undefined, area: area.trim() || undefined, description: details.trim(), urgent, close_resource: close && !!spotId });
       qc.invalidateQueries({ queryKey: reserveKeys.maint(orgId) });
       qc.invalidateQueries({ queryKey: reserveKeys.day(orgId) });
       router.back();
@@ -80,6 +95,21 @@ export default function Report() {
 
       <Field label="Details" value={details} onChangeText={setDetails} multiline maxLength={2000} style={{ minHeight: 110, textAlignVertical: 'top' }} />
 
+      <SectionTitle>Photo</SectionTitle>
+      {photo ? (
+        <View style={s.photoWrap}>
+          <Image source={{ uri: photo.uri }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of the problem" />
+          <Pressable onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel="Remove photo" style={s.photoRemove} hitSlop={8}>
+            <Ionicons name="close" size={18} color="#fff" />
+          </Pressable>
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <View style={{ flex: 1 }}><Button title="Take a photo" icon="camera" variant="secondary" onPress={() => addPhoto(true)} /></View>
+          <View style={{ flex: 1 }}><Button title="Choose one" icon="images" variant="secondary" onPress={() => addPhoto(false)} /></View>
+        </View>
+      )}
+
       <View style={s.card}>
         <View style={s.toggle}>
           <View style={{ flex: 1 }}><Text style={s.toggleTitle}>Urgent</Text><Muted style={{ fontSize: 13 }}>Alerts the maintenance crew’s phones now</Muted></View>
@@ -100,6 +130,9 @@ export default function Report() {
 }
 
 const s = StyleSheet.create({
+  photoWrap: { borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.cardLine },
+  photo: { width: '100%', height: 200, backgroundColor: colors.line },
+  photoRemove: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(20,40,75,0.8)', alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: { height: 38, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.cardLine, backgroundColor: '#fff', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
