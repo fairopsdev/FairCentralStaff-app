@@ -95,6 +95,7 @@ export default function Announce() {
   const [push, setPush] = useState(true);
   const [email, setEmail] = useState(true);
   const [urgent, setUrgent] = useState(false);
+  const [news, setNews] = useState(false);
   const [saveAs, setSaveAs] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -149,7 +150,7 @@ export default function Announce() {
     setBusy(true);
     try {
       const res = await call<{ sent: number; failed: number; pushed: number }>('fairBroadcast', {
-        action: 'send', organization_id: orgId, subject: subject.trim(), body: body.trim(), audience, urgent,
+        action: 'send', organization_id: orgId, subject: subject.trim(), body: body.trim(), audience, urgent, public: news && group === 'families',
         channels: { push, email, email_fallback: push && email }, send_at: later ? sendAt.toISOString() : undefined,
       });
       if (saveAs.trim()) await call('fairBroadcast', { action: 'saveList', organization_id: orgId, name: saveAs.trim(), audience }).catch(() => null);
@@ -265,6 +266,8 @@ export default function Announce() {
         <Toggle label="Phone notification" value={push} onChange={setPush} />
         <Toggle label={push ? 'Email people without the app' : 'Email'} value={email} onChange={setEmail} />
         <Toggle label="Urgent" value={urgent} onChange={setUrgent} color={colors.red} />
+        {group === 'families' ? <Toggle label="Also post as fair news" value={news} onChange={setNews} color={colors.green} /> : null}
+        {group === 'families' && news ? <Muted style={{ fontSize: 13 }}>Anyone can read it on your fair&apos;s page in the FairCentral app, with or without an account.</Muted> : null}
         <Muted style={{ fontSize: 13 }}>{group === 'staff' ? 'Staff get it in the FairCentral Staff app.' : 'Families get it in the FairCentral and MyLivestockShow apps if they left announcements on. Never sent by text.'}</Muted>
       </View>
 
