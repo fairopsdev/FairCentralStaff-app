@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button, Field, Loading, Muted, Notice, Screen, SectionTitle, Segmented } from '@/components/ui';
@@ -82,24 +82,17 @@ export default function Announce() {
   const [email, setEmail] = useState(true);
   const [urgent, setUrgent] = useState(false);
   const [saveAs, setSaveAs] = useState('');
-  const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
 
   const audience = useMemo(() => ({ base, ...filters }), [base, filters]);
   const key = JSON.stringify(audience);
-  useEffect(() => {
-    let live = true;
-    setPreview(null);
-    if (!orgId) return;
-    const t = setTimeout(() => {
-      call<Preview>('fairBroadcast', { action: 'preview', organization_id: orgId, audience })
-        .then((p) => live && setPreview(p)).catch((e) => live && setError(errorText(e)));
-    }, 300);
-    return () => { live = false; clearTimeout(t); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgId, key]);
+  const previewQ = useQuery({
+    queryKey: ['announce-preview', orgId, key], enabled: !!orgId, staleTime: 30_000,
+    queryFn: () => call<Preview>('fairBroadcast', { action: 'preview', organization_id: orgId, audience }),
+  });
+  const preview = previewQ.data || null;
 
   const o = opts.data || { shows: [] };
   const defs = FILTERS[base];
@@ -247,6 +240,7 @@ export default function Announce() {
       ) : null}
 
       <Field label="Save these filters as a list (optional)" placeholder="Name, like Swine exhibitors" value={saveAs} onChangeText={setSaveAs} maxLength={80} />
+      {previewQ.error ? <Notice tone="error">{errorText(previewQ.error)}</Notice> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Button title={preview ? `Send to ${reach.toLocaleString()} ${reach === 1 ? 'person' : 'people'}` : 'Send'} variant="gold" icon="paper-plane" onPress={send} loading={busy} disabled={!preview || preview.over_limit || reach === 0} />
       <Muted style={{ textAlign: 'center', fontSize: 12 }}>Every message is kept in Messages → Announcements.</Muted>

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { Badge, Button, Card, Empty, Field, Loading, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
@@ -33,14 +33,14 @@ export default function LookupScreen() {
     }
   };
 
-  // A scan comes back here with ?q=…
-  useEffect(() => {
-    if (params.q) {
-      setText(params.q);
-      run(params.q);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.at]);
+  // A scan comes back here with ?q=…&at=…: look it up once per scan.
+  const [seenScan, setSeenScan] = useState('');
+  const scanKey = params.q ? `${params.at || ''}:${params.q}` : '';
+  if (scanKey && scanKey !== seenScan) {
+    setSeenScan(scanKey);
+    setText(params.q as string);
+    setTimeout(() => run(params.q as string), 0);
+  }
 
   const replace = (e: LookupEntry) => setResult((r) => (r ? { ...r, entries: r.entries.map((x) => (x.id === e.id ? e : x)) } : r));
   const nothing = result && !result.passes.length && !result.entries.length && !result.exhibitors.length;
